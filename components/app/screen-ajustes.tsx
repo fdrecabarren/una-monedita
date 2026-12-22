@@ -418,6 +418,17 @@ export function Ajustes() {
           <Icon name="ChevronRight" size={20} stroke={1.75} color="var(--text)" />
         </button>
 
+        {/* Fijos no está en la barra del celular: además de la tarjeta de Resumen, se abre desde acá. */}
+        <button
+          className="card mobile-only"
+          onClick={() => setScreen("recurrentes")}
+          style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "var(--text)" }}
+        >
+          <Icon name="Repeat" size={20} stroke={1.75} color="var(--text)" />
+          <span style={{ flex: 1, fontWeight: 500, fontSize: 14, minWidth: 0 }}>Gastos fijos</span>
+          <Icon name="ChevronRight" size={20} stroke={1.75} color="var(--text)" />
+        </button>
+
         <a
           className="card"
           href="/guia.html"

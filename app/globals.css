@@ -317,6 +317,12 @@ body {
   outline: none;
 }
 
+/* Solo en el layout de celular (Shell pone .mobile / .desktop en el root).
+   !important porque estos elementos suelen traer display en línea. */
+.app-root.desktop .mobile-only {
+  display: none !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
