@@ -12,6 +12,7 @@ import {
   notionCookieClearOptions,
 } from "@/lib/auth/session";
 import { csrfVerdict } from "@/lib/auth/csrf";
+import { buildCsp, createNonce } from "@/lib/auth/csp";
 
 // Next 16: este archivo se llama proxy.ts y exporta `proxy` (no middleware).
 //
@@ -41,7 +42,23 @@ function rewriteCookieHeader(cookieHeader: string, value: string): string {
   return [...kept, `${NOTION_COOKIE}=${value}`].join("; ");
 }
 
+// Páginas: cada pedido lleva su nonce y su CSP. Next lee la política del header del
+// PEDIDO para poner el nonce en sus scripts, y el navegador la aplica desde la respuesta.
 export async function proxy(req: NextRequest) {
+  const headers = new Headers(req.headers);
+  if (req.nextUrl.pathname.startsWith("/api/")) return gate(req, headers);
+
+  const nonce = createNonce();
+  const csp = buildCsp(nonce, process.env.NODE_ENV === "development");
+  headers.set("x-nonce", nonce);
+  headers.set("content-security-policy", csp);
+  const res = await gate(req, headers);
+  res.headers.set("content-security-policy", csp);
+  return res;
+}
+
+// `headers`: los del pedido, ya con el nonce, que reciben la página o el handler.
+async function gate(req: NextRequest, headers: Headers): Promise<NextResponse> {
   const { pathname } = req.nextUrl;
   const host = req.headers.get("host");
   const isApi = pathname.startsWith("/api/");
@@ -70,11 +87,11 @@ export async function proxy(req: NextRequest) {
   }
 
   // 3. Desarrollo local: sin cookie, con las credenciales de .env.local.
-  if (devAuthBypass(host)) return NextResponse.next();
+  if (devAuthBypass(host)) return NextResponse.next({ request: { headers } });
 
   // 4. Públicas (igualdad exacta: nada de startsWith).
   if (pathname === "/setup" || pathname === "/api/setup" || pathname === "/api/setup/restore") {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers } });
   }
 
   const cookieHeader = req.headers.get("cookie") ?? "";
@@ -99,12 +116,11 @@ export async function proxy(req: NextRequest) {
   }
 
   // 6. Conectado.
-  if (fresh) return NextResponse.next();
+  if (fresh) return NextResponse.next({ request: { headers } });
 
   // 7. Migración: quien ya estaba conectado con la cookie vieja sigue conectado.
   if (legacy) {
     const value = await createNotionCookie(legacy, true);
-    const headers = new Headers(req.headers);
     headers.set("cookie", rewriteCookieHeader(cookieHeader, value));
     const res = NextResponse.next({ request: { headers } });
     res.cookies.set(NOTION_COOKIE, value, notionCookieOptions(true, secure));

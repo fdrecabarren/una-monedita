@@ -190,7 +190,10 @@ Reglas:
 - **Una sola credencial:** la cookie cifrada (JWE `dir`/`A256GCM`, clave derivada de `AUTH_COOKIE_SECRET` o, si falta, de una generada al compilar) con el token y los IDs de las bases. `httpOnly`, `SameSite=Lax`, `Secure` y prefijo `__Host-` en producción.
 - **Sin cookie válida solo se ve `/setup`:** páginas redirigen a `/setup`, la API responde `401 { code: "notion_disconnected" }`.
 - **CSRF:** como `/setup` es público, el proxy corta antes de cualquier ruta (`lib/auth/csrf.ts`): a `/api/*` no se llega navegando desde otro sitio, las escrituras exigen mismo origen (`Origin` / `Sec-Fetch-Site`) y el cuerpo debe ser `application/json` (un formulario ajeno no puede enviarlo). Evita que otro sitio conecte tu navegador al Notion de un atacante.
-- **Límite de intentos** en `/api/setup` (10 cada 15 minutos por IP) y en `/api/setup/restore` (20).
+- **CSP con nonce por pedido** (`lib/auth/csp.ts`, la pone `proxy.ts` en las páginas): solo corren los scripts de la app y no se pueden mandar datos por `fetch` a otro dominio. Los estilos llevan `'unsafe-inline'` porque la UI usa atributos `style`. Un script o servicio externo nuevo hay que habilitarlo ahí.
+- **Límite de intentos** en `/api/setup` (10 cada 15 minutos por IP) y en `/api/setup/restore` (20). Las escrituras tienen 60 por minuto, y las de mantenimiento (`seed`, `subscriptions/migrate`, `notion/guide`) 5 por minuto. El conteo vive en la memoria de cada instancia del servidor: frena abusos simples, no un ataque distribuido.
+- **IDs validados:** los ids de la URL y las relaciones (`categoryId`, `accountId`) deben tener formato de id de Notion (`lib/notion/ids.ts`); si no, `400`.
+- **Errores:** el cliente recibe solo el motivo que dio Notion (`notionErrorMessage`); el error completo queda en los logs del servidor.
 - **Respaldo de la conexión (`um.conn`):** copia del mismo JWE de la cookie en localStorage, para que Safari iOS no pida reconectar al cerrarse. Es cifrado con el secreto del servidor (nunca el token en claro), pero a diferencia de la cookie `httpOnly` lo puede leer el JS de la página: trade-off aceptado. Se borra al desconectar, con token rechazado o si el servidor la declara inválida.
 - **Sin respaldo de servidor:** `lib/notion/*` exige las credenciales de cada pedido; nunca cae a variables de entorno. Las `NOTION_*` y `DEV_AUTH_BYPASS` son solo para desarrollo en `localhost` (el bypass exige `NODE_ENV=development`, `DEV_AUTH_BYPASS=1` y un host local, así que no sirve desde la red local ni con DNS rebinding). **Nunca** definirlas en Vercel.
 - **Rotar `AUTH_COOKIE_SECRET`** desconecta a todos los dispositivos. Sin esa variable, `next.config.ts` genera una clave al azar al compilar (`.next/cache/um-auth-secret`, inlineada como `UM_BUILD_SECRET` en el código del servidor): la app funciona sin configurar nada, pero si se rehace el build sin esa caché la clave cambia y hay que reconectar. `/setup` lo avisa.
@@ -278,7 +281,7 @@ Para probar desde el celular en la misma red, conectá por `/setup` (el bypass n
 Funciones puras sin dependencias de pruebas: se compilan con `tsc` a `node_modules/.cache/um-tests` y se corren con `node`.
 
 ```bash
-npx tsc scripts/test-recurrence.ts scripts/test-balance.ts scripts/test-date-range.ts scripts/test-session.ts scripts/test-csrf.ts scripts/test-guide.ts scripts/test-habits.ts --outDir node_modules/.cache/um-tests --module commonjs --moduleResolution node --target es2021 --esModuleInterop --skipLibCheck --strict
+npx tsc scripts/test-recurrence.ts scripts/test-balance.ts scripts/test-date-range.ts scripts/test-session.ts scripts/test-csrf.ts scripts/test-guide.ts scripts/test-habits.ts scripts/test-seguridad.ts --outDir node_modules/.cache/um-tests --module commonjs --moduleResolution node --target es2021 --esModuleInterop --skipLibCheck --strict
 node node_modules/.cache/um-tests/scripts/test-recurrence.js
 node node_modules/.cache/um-tests/scripts/test-balance.js
 node node_modules/.cache/um-tests/scripts/test-date-range.js
@@ -286,6 +289,7 @@ node node_modules/.cache/um-tests/scripts/test-session.js
 node node_modules/.cache/um-tests/scripts/test-csrf.js
 node node_modules/.cache/um-tests/scripts/test-guide.js
 node node_modules/.cache/um-tests/scripts/test-habits.js
+node node_modules/.cache/um-tests/scripts/test-seguridad.js
 ```
 
 Además: `pnpm type-check`, `pnpm lint` y `pnpm build`.

@@ -95,6 +95,7 @@ export async function POST(request: Request) {
       if (key) found[key] = db.id;
     }
   } catch (err) {
+    console.error("[setup] listar bases:", err);
     const status = (err as { status?: unknown }).status;
     if (status === 404) {
       return NextResponse.json(
@@ -103,10 +104,10 @@ export async function POST(request: Request) {
       );
     }
     if (typeof status === "number") {
-      return NextResponse.json({ error: `Error de Notion (${status})`, detail: String(err) }, { status: 400 });
+      return NextResponse.json({ error: `Error de Notion (${status})` }, { status: 400 });
     }
     return NextResponse.json(
-      { error: "No pude conectar con Notion. Intenta de nuevo.", detail: String(err) },
+      { error: "No pude conectar con Notion. Intenta de nuevo." },
       { status: 500 }
     );
   }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isNotionId, relationId } from "@/lib/notion/ids";
 import { updateSubscription, deleteSubscription } from "@/lib/notion/subscriptions";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
 import { checkMutationLimit } from "@/lib/auth/rate-limit";
@@ -20,8 +21,8 @@ const PatchSchema = z.object({
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   alertDaysBefore: z.number().int().min(0).max(30).optional(),
   status: z.enum(["Activa", "Pausada", "Cancelada"]).optional(),
-  accountId: z.string().optional(),
-  categoryId: z.string().optional(),
+  accountId: relationId.optional(),
+  categoryId: relationId.optional(),
   notes: z.string().max(500).optional(),
 });
 
@@ -36,6 +37,7 @@ export async function PATCH(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   const parsed = PatchSchema.safeParse(body);
@@ -61,6 +63,7 @@ export async function DELETE(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   try {
     await deleteSubscription(id, creds);
     return NextResponse.json({ ok: true });

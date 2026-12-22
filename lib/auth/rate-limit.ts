@@ -33,3 +33,9 @@ export function clientIp(request: Request): string {
 export function checkMutationLimit(request: Request): boolean {
   return checkRateLimit("mut:" + clientIp(request), 60, 60_000);
 }
+
+// Operaciones de mantenimiento (seed, preparar Notion, publicar la guía): cada una
+// dispara decenas de pedidos a Notion, así que van con un límite aparte y más bajo.
+export function checkMaintenanceLimit(request: Request): boolean {
+  return checkRateLimit("maint:" + clientIp(request), 5, 60_000);
+}

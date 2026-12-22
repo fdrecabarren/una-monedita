@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isNotionId } from "@/lib/notion/ids";
 import { updateCategory, deleteCategory } from "@/lib/notion/categories";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
 import { checkMutationLimit } from "@/lib/auth/rate-limit";
@@ -24,6 +25,7 @@ export async function PATCH(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   const parsed = PatchSchema.safeParse(body);
@@ -47,6 +49,7 @@ export async function DELETE(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   return withNotionErrors("categories:delete", "No se pudo eliminar la categoría", async () => {
     await deleteCategory(id, creds);
     return NextResponse.json({ ok: true });

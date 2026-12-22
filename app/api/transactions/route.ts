@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { relationId } from "@/lib/notion/ids";
 import { createTransaction, getTransactionsByYear } from "@/lib/notion/transactions";
 import { PaymentMethodSchema } from "@/lib/notion/schemas";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
@@ -33,7 +34,7 @@ const BodySchema = z.object({
     .enum(["ARS", "USD", "EUR", "BTC", "ETH", "USDT"])
     .default("ARS"),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato esperado: YYYY-MM-DD").optional(),
-  categoryId: z.string().optional(),
+  categoryId: relationId.optional(),
   notes: z.string().max(500).optional(),
   paymentMethod: PaymentMethodSchema.optional(),
 });

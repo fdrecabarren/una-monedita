@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { relationId } from "@/lib/notion/ids";
 import { getBudgetsByMonth, createBudget } from "@/lib/notion/budgets";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
 import { checkMutationLimit } from "@/lib/auth/rate-limit";
-import { isNotionUnauthorized, notionErrorResponse } from "@/lib/notion/errors";
+import { notionErrorResponse } from "@/lib/notion/errors";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +26,7 @@ export async function GET(request: Request) {
     const budgets = await getBudgetsByMonth(year, month, creds);
     return NextResponse.json({ budgets });
   } catch (err) {
-    if (isNotionUnauthorized(err)) return notionErrorResponse("budgets:get", err);
-    return NextResponse.json({ error: "Error leyendo Budgets en Notion", detail: String(err) }, { status: 502 });
+    return notionErrorResponse("budgets:get", err, "Error leyendo Budgets en Notion");
   }
 }
 
@@ -37,7 +37,7 @@ const CreateSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato esperado: YYYY-MM-DD"),
   recurring: z.boolean().default(true),
   alertAt80: z.boolean().default(true),
-  categoryId: z.string().optional(),
+  categoryId: relationId.optional(),
 });
 
 export async function POST(request: Request) {
@@ -57,7 +57,6 @@ export async function POST(request: Request) {
     const budget = await createBudget(parsed.data, creds);
     return NextResponse.json(budget, { status: 201 });
   } catch (err) {
-    if (isNotionUnauthorized(err)) return notionErrorResponse("budgets:create", err);
-    return NextResponse.json({ error: "Error creando el presupuesto en Notion", detail: String(err) }, { status: 502 });
+    return notionErrorResponse("budgets:create", err, "Error creando el presupuesto en Notion");
   }
 }

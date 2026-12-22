@@ -6,6 +6,7 @@ import {
   updateCategory,
 } from "@/lib/notion/categories";
 import { getNotionCredsFromRequest, type NotionCreds } from "@/lib/auth/session";
+import { checkMaintenanceLimit } from "@/lib/auth/rate-limit";
 import type { CategoryKind } from "@/lib/notion/schemas";
 import { withNotionErrors } from "@/lib/notion/errors";
 
@@ -51,6 +52,9 @@ async function seedAll(creds: NotionCreds) {
 export async function POST(request: Request) {
   const creds = await getNotionCredsFromRequest(request);
   if (!creds) return NextResponse.json({ error: "Notion no configurado" }, { status: 401 });
+  if (!checkMaintenanceLimit(request)) {
+    return NextResponse.json({ error: "Demasiadas operaciones. Esperá un minuto." }, { status: 429 });
+  }
 
   return withNotionErrors("seed", "No se pudieron sembrar las categorías", async () => {
     const { searchParams } = new URL(request.url);

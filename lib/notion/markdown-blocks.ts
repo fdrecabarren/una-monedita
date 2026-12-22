@@ -26,7 +26,8 @@ async function notionFetch(token: string, url: string, init: RequestInit = {}) {
   const res = await fetch(url, { ...init, headers: { ...headers(token), ...(init.headers ?? {}) } });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`Notion ${init.method ?? "GET"} ${url} → ${res.status}: ${body}`);
+    // mismo formato que los helpers de client.ts: lo entienden isNotionUnauthorized y notionErrorMessage
+    throw new Error(`Notion guide error ${res.status}: ${body}`);
   }
   return res.json();
 }

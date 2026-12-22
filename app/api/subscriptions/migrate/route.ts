@@ -4,8 +4,9 @@ import { ensureTransactionsSchema } from "@/lib/notion/transactions";
 import { ensureHabitsDatabases, habitDbs } from "@/lib/notion/habits";
 import { getDatabaseParentPageId } from "@/lib/notion/client";
 import { getNotionCredsFromRequest, notionCookieOptions, NOTION_COOKIE } from "@/lib/auth/session";
+import { checkMaintenanceLimit } from "@/lib/auth/rate-limit";
 import { reissueWithHabitIds } from "@/lib/auth/reissue";
-import { withNotionErrors, notionErrorCode } from "@/lib/notion/errors";
+import { withNotionErrors, notionErrorCode, notionErrorMessage } from "@/lib/notion/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,9 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   const creds = await getNotionCredsFromRequest(request);
   if (!creds) return NextResponse.json({ error: "Notion no configurado" }, { status: 401 });
+  if (!checkMaintenanceLimit(request)) {
+    return NextResponse.json({ error: "Demasiadas operaciones. Esperá un minuto." }, { status: 429 });
+  }
 
   return withNotionErrors("subscriptions:migrate", "No se pudo preparar Notion", async () => {
     const subs = await ensureSubscriptionsSchema(creds.dbIds.subscriptions, creds.token);
@@ -41,7 +45,7 @@ export async function POST(request: Request) {
       console.warn("[migrate] habits:", err);
       habitsError = {
         code: notionErrorCode(err),
-        message: err instanceof Error ? err.message.slice(0, 300) : undefined,
+        message: notionErrorMessage(err),
       };
     }
 
