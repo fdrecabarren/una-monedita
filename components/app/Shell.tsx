@@ -21,7 +21,7 @@ const NAV: { id: Screen; label: string; icon: string; n: string; short: string }
   { id: "habitos", label: "Hábitos", icon: "ListChecks", n: "05", short: "Hábitos" },
   { id: "ajustes", label: "Ajustes", icon: "Settings", n: "06", short: "Ajustes" },
 ];
-// Móvil: 5 pestañas. Fijos se abre desde Resumen o Ajustes y Categorías desde Ajustes;
+// Móvil: 5 pestañas. Fijos se abre desde Resumen o Movimientos y Categorías desde Ajustes;
 // el desktop conserva las 6 en el sidebar (Categorías también cuelga de Ajustes).
 const NAV_MOBILE = NAV.filter((n) => n.id !== "recurrentes");
 type ScreenMeta = { label: string; n: string };
@@ -80,19 +80,19 @@ function ScreenBody({ screen }: { screen: Screen }) {
 function MobileLayout() {
   const { screen, setScreen, openEntry } = useStore();
   const current = metaFor(screen);
-  // Fijos se abre desde Resumen o desde Ajustes: el chevron vuelve a donde se entró.
+  // Fijos se abre desde Resumen o desde Movimientos: el chevron vuelve a donde se entró.
   const [prevScreen, setPrevScreen] = useState<Screen>(screen);
   const [fijosFrom, setFijosFrom] = useState<Screen>("dashboard");
   if (prevScreen !== screen) {
     setPrevScreen(screen);
-    if (screen === "recurrentes") setFijosFrom(prevScreen === "ajustes" ? "ajustes" : "dashboard");
+    if (screen === "recurrentes") setFijosFrom(prevScreen === "movimientos" ? "movimientos" : "dashboard");
   }
   const back =
-    screen === "recurrentes" && fijosFrom === "ajustes"
-      ? { to: "ajustes" as Screen, label: "Volver a Ajustes" }
+    screen === "recurrentes" && fijosFrom === "movimientos"
+      ? { to: "movimientos" as Screen, label: "Volver a Movimientos" }
       : BACK_TO[screen];
   const title = screen === "dashboard" ? null : current?.label;
-  // Categorías cuelga de Ajustes y Fijos de Resumen (o de Ajustes): la pestaña activa es la de origen.
+  // Categorías cuelga de Ajustes y Fijos de Resumen (o de Movimientos): la pestaña activa es la de origen.
   const activeTab: Screen = back ? back.to : screen;
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>

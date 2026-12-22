@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useStore, type UIBudget, type UICategory, type UITx } from "./store";
 import { CatBubble, Icon } from "./Icon";
 import { StateView, MONTHS, RangeNav, BudgetAmount, BudgetBar } from "./ui";
+import { FijosEntry } from "./FijosEntry";
 import { FiltrosModal } from "./modal-filtros";
 import { fmt } from "@/lib/format";
 import { budgetState, type BudgetLevel } from "@/lib/budget";
@@ -217,27 +218,33 @@ export function Movimientos() {
   const budgetFor = (catId: string) => (showBudgets ? budgets.find((b) => b.categoryId === catId && b.limit > 0) : undefined);
 
   const header = (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0 16px" }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <RangeNav center={false} />
+    <>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 0 16px" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <RangeNav center={false} />
+        </div>
+        <button
+          onClick={() => setFiltrosOpen(true)}
+          className={filterCount > 0 ? "btn btn-primary" : "btn"}
+          style={{ position: "relative", padding: "0 12px", flex: "0 0 auto" }}
+        >
+          <Icon name="SlidersHorizontal" size={16} stroke={1.75} color={filterCount > 0 ? "var(--paper)" : "var(--text)"} />
+          Filtros
+          {filterCount > 0 && (
+            <span
+              className="num tnum"
+              style={{ minWidth: 18, height: 18, padding: "0 4px", background: "var(--paper)", color: "var(--ink)", fontSize: 11, display: "grid", placeItems: "center" }}
+            >
+              {filterCount}
+            </span>
+          )}
+        </button>
       </div>
-      <button
-        onClick={() => setFiltrosOpen(true)}
-        className={filterCount > 0 ? "btn btn-primary" : "btn"}
-        style={{ position: "relative", padding: "0 12px", flex: "0 0 auto" }}
-      >
-        <Icon name="SlidersHorizontal" size={16} stroke={1.75} color={filterCount > 0 ? "var(--paper)" : "var(--text)"} />
-        Filtros
-        {filterCount > 0 && (
-          <span
-            className="num tnum"
-            style={{ minWidth: 18, height: 18, padding: "0 4px", background: "var(--paper)", color: "var(--ink)", fontSize: 11, display: "grid", placeItems: "center" }}
-          >
-            {filterCount}
-          </span>
-        )}
-      </button>
-    </div>
+      {/* Solo en el celular: en desktop Fijos está en el sidebar. */}
+      <div className="mobile-only" style={{ marginBottom: 16 }}>
+        <FijosEntry label="Gastos fijos" />
+      </div>
+    </>
   );
 
   if (loadError) return <StateView kind="error" onRetry={() => window.location.reload()} />;

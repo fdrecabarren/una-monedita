@@ -112,7 +112,7 @@ Cada cambio llega a todos los forks, así que:
 
 ## Pantallas y funcionalidades
 
-SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 pestañas (Resumen, Movimientos, Calendario, Hábitos, Ajustes); **Fijos** se abre desde una tarjeta en Resumen (con el contador del mes) o desde Ajustes → "Gastos fijos", y ‹ vuelve a donde se entró. Desktop (>760px): sidebar con 6 pantallas (Resumen, Movimientos, Calendario, Fijos, Hábitos, Ajustes) y los botones **Agregar gasto / ingreso** (atajos `g` / `i`). **Categorías** cuelga de Ajustes en móvil y en desktop.
+SPA con navegación interna (sin cambio de ruta). Móvil: barra inferior con 5 pestañas (Resumen, Movimientos, Calendario, Hábitos, Ajustes); **Fijos** se abre desde una tarjeta en Resumen (con el contador del mes) o desde el botón "Gastos fijos" de Movimientos, y ‹ vuelve a donde se entró. Desktop (>760px): sidebar con 6 pantallas (Resumen, Movimientos, Calendario, Fijos, Hábitos, Ajustes) y los botones **Agregar gasto / ingreso** (atajos `g` / `i`). **Categorías** cuelga de Ajustes en móvil y en desktop.
 
 | Pantalla | Qué hace |
 |----------|----------|
