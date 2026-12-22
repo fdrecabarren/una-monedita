@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isNotionId, relationId } from "@/lib/notion/ids";
 import { getSubscriptionById } from "@/lib/notion/subscriptions";
 import { PaymentMethodSchema } from "@/lib/notion/schemas";
 import { chargeSubscription } from "@/lib/notion/payments";
@@ -15,7 +16,7 @@ const BodySchema = z.object({
   date: z.string().regex(ISO), // obligatoria: la elige el usuario en el modal
   expectedNext: z.string().regex(ISO).nullable(), // NextChargeDate que vio el cliente
   amount: z.number().positive().optional(),
-  categoryId: z.string().optional(),
+  categoryId: relationId.optional(),
   notes: z.string().max(500).optional(),
   paymentMethod: PaymentMethodSchema.optional(),
 });
@@ -34,6 +35,7 @@ export async function POST(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   const parsed = BodySchema.safeParse(body);

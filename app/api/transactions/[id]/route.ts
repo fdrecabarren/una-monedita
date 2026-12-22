@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isNotionId, relationId } from "@/lib/notion/ids";
 import { updateTransaction, deleteTransaction } from "@/lib/notion/transactions";
 import { PaymentMethodSchema } from "@/lib/notion/schemas";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
@@ -11,7 +12,7 @@ const PatchSchema = z.object({
   amount: z.number().positive().optional(),
   currency: z.enum(["ARS", "USD", "EUR", "BTC", "ETH", "USDT"]).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Formato esperado: YYYY-MM-DD").optional(),
-  categoryId: z.string().optional(),
+  categoryId: relationId.optional(),
   notes: z.string().max(500).optional(),
   // null borra el medio de pago
   paymentMethod: PaymentMethodSchema.nullable().optional(),
@@ -28,6 +29,7 @@ export async function PATCH(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   const parsed = PatchSchema.safeParse(body);
@@ -53,6 +55,7 @@ export async function DELETE(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   try {
     await deleteTransaction(id, creds);
     return NextResponse.json({ ok: true });

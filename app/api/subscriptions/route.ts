@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { relationId } from "@/lib/notion/ids";
 import { getSubscriptions, createSubscription } from "@/lib/notion/subscriptions";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
 import { checkMutationLimit } from "@/lib/auth/rate-limit";
@@ -36,8 +37,8 @@ const CreateSchema = z.object({
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   nextChargeDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   alertDaysBefore: z.number().int().min(0).max(30).default(3),
-  accountId: z.string().optional(),
-  categoryId: z.string().optional(),
+  accountId: relationId.optional(),
+  categoryId: relationId.optional(),
   notes: z.string().max(500).optional(),
 });
 

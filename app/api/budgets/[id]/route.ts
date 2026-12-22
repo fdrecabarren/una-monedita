@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { isNotionId } from "@/lib/notion/ids";
 import { updateBudget } from "@/lib/notion/budgets";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
 import { checkMutationLimit } from "@/lib/auth/rate-limit";
-import { isNotionUnauthorized, notionErrorResponse } from "@/lib/notion/errors";
+import { notionErrorResponse } from "@/lib/notion/errors";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ export async function PATCH(
   }
 
   const { id } = await params;
+  if (!isNotionId(id)) return NextResponse.json({ error: "Id inválido" }, { status: 400 });
   const body = await request.json().catch(() => null);
   if (body === null) return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
   const parsed = PatchSchema.safeParse(body);
@@ -34,7 +36,6 @@ export async function PATCH(
     const budget = await updateBudget(id, parsed.data, creds);
     return NextResponse.json(budget);
   } catch (err) {
-    if (isNotionUnauthorized(err)) return notionErrorResponse("budgets:update", err);
-    return NextResponse.json({ error: "Error actualizando el presupuesto en Notion", detail: String(err) }, { status: 502 });
+    return notionErrorResponse("budgets:update", err, "Error actualizando el presupuesto en Notion");
   }
 }

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import { Anton, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -31,11 +32,13 @@ export const viewport: Viewport = {
 // um.theme: "system" | "light" | "dark" (default system).
 const THEME_BOOTSTRAP = `(function(){try{var d=document.documentElement,t=localStorage.getItem("um.theme")||"system";if(t!=="light"&&t!=="dark")t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";d.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="light"}})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // nonce de la CSP (proxy.ts): sin él el navegador bloquea el script del tema
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="es"
@@ -43,7 +46,8 @@ export default function RootLayout({
       className={`${anton.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+        {/* el navegador oculta el atributo nonce: sin suppress, React avisa de una diferencia */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
       <body className="h-full">{children}</body>
     </html>

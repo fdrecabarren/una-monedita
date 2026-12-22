@@ -176,9 +176,9 @@ function MantenimientoSection() {
     try {
       const res = await fetch("/api/notion/guide", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const data = await res.json();
-      // el endpoint manda `detail` con el error crudo de Notion — sin él el
+      // el endpoint manda `message` con el motivo que dio Notion — sin él el
       // mensaje genérico no alcanza para diagnosticar desde el celular
-      if (!res.ok) throw new Error([data?.error, data?.detail].filter(Boolean).join(" — ") || "Error");
+      if (!res.ok) throw new Error([data?.error, data?.message].filter(Boolean).join(" — ") || "Error");
       setGuideState({ kind: "ok", message: data.url });
     } catch (err) {
       setGuideState({ kind: "error", message: err instanceof Error ? err.message : "Error publicando la guía" });

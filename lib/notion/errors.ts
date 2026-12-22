@@ -23,6 +23,22 @@ export function notionErrorCode(err: unknown): string | undefined {
   return undefined;
 }
 
+// Motivo que dio Notion, apto para mostrar. Los helpers REST de client.ts lanzan
+// "Notion ... error 400: {json}": se extrae solo `message`, sin el JSON crudo. Cualquier
+// otro error (red, parseo, un bug) devuelve undefined: queda solo en el log del servidor.
+export function notionErrorMessage(err: unknown): string | undefined {
+  if (APIResponseError.isAPIResponseError(err)) return err.message.slice(0, 300);
+  if (!(err instanceof Error)) return undefined;
+  const m = /^Notion [\w ]*error \d{3}: (\{[\s\S]*\})$/.exec(err.message);
+  if (!m) return undefined;
+  try {
+    const { message } = JSON.parse(m[1]) as { message?: unknown };
+    return typeof message === "string" ? message.slice(0, 300) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Respuesta 502 uniforme para fallos de Notion en las rutas de la API. Loguea
 // el error completo en el servidor (Vercel → Logs, filtrar por `[op]`) y le
 // devuelve al cliente `code` + `message` para que el toast diga el motivo real
@@ -35,7 +51,7 @@ export function notionErrorResponse(op: string, err: unknown, fallback = "No se 
     return NextResponse.json({ error: "Notion rechazó el token", code: "notion_token_invalid" }, { status: 401 });
   }
   const code = notionErrorCode(err);
-  const message = err instanceof Error ? err.message.slice(0, 300) : undefined;
+  const message = notionErrorMessage(err);
   return NextResponse.json({ error: fallback, code, message }, { status: 502 });
 }
 

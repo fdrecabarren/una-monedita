@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getNotionCredsFromRequest } from "@/lib/auth/session";
+import { checkMaintenanceLimit } from "@/lib/auth/rate-limit";
 import { getDatabaseParentPageId } from "@/lib/notion/client";
 import { personalizeGuide, publishMarkdownPage } from "@/lib/notion/markdown-blocks";
 import { ensureHabitsDatabases, habitDbs } from "@/lib/notion/habits";
@@ -18,6 +19,9 @@ const PAGE_TITLE = "📖 Guía del sistema (para agentes)";
 export async function POST(request: Request) {
   const creds = await getNotionCredsFromRequest(request);
   if (!creds) return NextResponse.json({ error: "Notion no configurado" }, { status: 401 });
+  if (!checkMaintenanceLimit(request)) {
+    return NextResponse.json({ error: "Demasiadas operaciones. Esperá un minuto." }, { status: 429 });
+  }
 
   let parentId: string | null;
   try {
@@ -59,7 +63,6 @@ export async function POST(request: Request) {
     const result = await publishMarkdownPage(creds.token, parentId, PAGE_TITLE, "📖", markdown);
     return NextResponse.json({ ok: true, ...result });
   } catch (err) {
-    if (isNotionUnauthorized(err)) return notionErrorResponse("guide:publish", err);
-    return NextResponse.json({ error: "Error publicando en Notion", detail: String(err) }, { status: 502 });
+    return notionErrorResponse("guide:publish", err, "Error publicando en Notion");
   }
 }
